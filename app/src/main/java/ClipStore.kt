@@ -146,6 +146,14 @@ class ClipStore(private val context: Context) {
         prefs.edit().putString("seen", key).commit()
     }
 
+    fun addText(value: String, pinned: Boolean) = synchronized(lock) {
+        val text = value.take(50_000)
+        val clips = read()
+        val old = clips.find { it.image == null && it.html == null && it.text == text }
+        val clip = Clip(text = text, pinned = pinned || old?.pinned == true)
+        write(listOf(clip) + clips.filter { it.id != old?.id })
+    }
+
     fun moveToTop(id: String) = synchronized(lock) {
         val clips = read()
         write(clips.filter { it.id == id } + clips.filter { it.id != id })

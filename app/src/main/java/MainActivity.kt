@@ -1,6 +1,8 @@
 package com.clip.lite
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.content.res.ColorStateList
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -16,6 +18,7 @@ import android.service.quicksettings.TileService
 import android.text.Editable
 import android.text.TextWatcher
 import android.util.LruCache
+import android.view.WindowManager
 import android.view.Menu
 import android.view.MotionEvent
 import android.view.View
@@ -83,9 +86,9 @@ class MainActivity : Activity() {
         val density = resources.displayMetrics.density
         val r = 28 * density
         sheet.background = GradientDrawable().apply {
-            setColor(Color.BLACK)
+            setColor(getColor(R.color.sheet))
             cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-            setStroke(density.toInt(), Color.parseColor("#242424"))
+            setStroke(density.toInt(), getColor(R.color.stroke))
         }
         val list = findViewById<ListView>(R.id.list)
         list.adapter = adapter
@@ -103,6 +106,7 @@ class MainActivity : Activity() {
                 filter()
             }
         })
+        findViewById<View>(R.id.add).setOnClickListener { showAddDialog() }
         swipeToClose(findViewById(R.id.header))
         change()
 
@@ -203,6 +207,28 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun showAddDialog() {
+        val input = EditText(this).apply {
+            hint = "Type or paste text"
+            minLines = 3
+            maxLines = 6
+        }
+        fun save(pinned: Boolean) {
+            val value = input.text.toString()
+            if (value.isNotBlank()) change { store.addText(value, pinned) }
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Add text")
+            .setView(input)
+            .setPositiveButton("Save") { _, _ -> save(false) }
+            .setNeutralButton("Save & pin") { _, _ -> save(true) }
+            .setNegativeButton("Cancel", null)
+            .create()
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+        dialog.show()
+        input.requestFocus()
+    }
+
     private fun filter() {
         shown = clips.filter { query.isEmpty() || it.text.contains(query, ignoreCase = true) }
         adapter.notifyDataSetChanged()
@@ -226,7 +252,7 @@ class MainActivity : Activity() {
     private class ViewHolder(view: View) {
         val text: TextView = view.findViewById(R.id.text)
         val image: ImageView = view.findViewById(R.id.image)
-        val pin: TextView = view.findViewById(R.id.pin)
+        val pin: ImageView = view.findViewById(R.id.pin)
         val more: TextView = view.findViewById(R.id.more)
     }
 
@@ -248,8 +274,11 @@ class MainActivity : Activity() {
                 holder.image.tag = null
                 holder.image.setImageDrawable(null)
             }
-            holder.pin.text = if (clip.pinned) "★" else "☆"
-            holder.pin.setTextColor(Color.parseColor(if (clip.pinned) "#60CDFF" else "#888888"))
+            holder.pin.setImageResource(if (clip.pinned) R.drawable.ic_pin else R.drawable.ic_pin_outline)
+            holder.pin.imageTintList = ColorStateList.valueOf(
+                getColor(if (clip.pinned) R.color.accent else R.color.muted)
+            )
+            holder.pin.contentDescription = if (clip.pinned) "Unpin" else "Pin"
             holder.pin.setOnClickListener { change { store.togglePin(clip.id) } }
             holder.more.setOnClickListener { showMenu(it, clip) }
             view.setOnClickListener { copy(clip) }
