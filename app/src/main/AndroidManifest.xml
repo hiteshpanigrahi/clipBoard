@@ -26,5 +26,10 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
+        <provider
+            android:name=".ClipImageProvider"
+            android:authorities="com.clip.overlay.provider"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 </manifest>
